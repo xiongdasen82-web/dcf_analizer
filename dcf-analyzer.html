@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DCF Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3e;
+    --accent: #7c6dfa;
+    --accent2: #fa6d8e;
+    --accent3: #6dfabc;
+    --text: #e8e8f0;
+    --text2: #8888aa;
+    --text3: #5555770;
+    --up: #6dfabc;
+    --down: #fa6d8e;
+    --warn: #fac76d;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    padding-bottom: 40px;
+  }
+
+  /* Header */
+  .header {
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-title {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .header-title span { color: var(--accent); }
+  .header-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 3px 8px;
+    color: var(--text2);
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    padding: 12px 20px;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    flex-shrink: 0;
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    transition: all 0.2s;
+  }
+  .tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* Sections */
+  .section { display: none; padding: 20px; }
+  .section.active { display: block; }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* Input group */
+  .input-group { margin-bottom: 12px; }
+  .input-label {
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .input-unit {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+  }
+  .input-field {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-field:focus { border-color: var(--accent); }
+
+  /* Slider */
+  .slider-wrap { display: flex; align-items: center; gap: 12px; }
+  .slider {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+  }
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(124,109,250,0.5);
+  }
+  .slider-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    min-width: 44px;
+    text-align: right;
+  }
+
+  /* Calc button */
+  .calc-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--accent);
+    border: none;
+    border-radius: 14px;
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: all 0.2s;
+    margin-top: 4px;
+  }
+  .calc-btn:active { transform: scale(0.97); }
+
+  /* Result big number */
+  .result-hero {
+    text-align: center;
+    padding: 20px 0 16px;
+  }
+  .result-label {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 8px;
+  }
+  .result-value {
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .result-sub {
+    font-size: 13px;
+    color: var(--text2);
+    margin-top: 6px;
+  }
+
+  /* Verdict badge */
+  .verdict {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 700;
+    margin: 8px auto;
+  }
+  .verdict.undervalued { background: rgba(109,250,188,0.12); color: var(--up); border: 1px solid rgba(109,250,188,0.3); }
+  .verdict.overvalued  { background: rgba(250,109,142,0.12); color: var(--down); border: 1px solid rgba(250,109,142,0.3); }
+  .verdict.fair        { background: rgba(250,199,109,0.12); color: var(--warn); border: 1px solid rgba(250,199,109,0.3); }
+
+  /* Breakdown rows */
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .breakdown-row:last-child { border-bottom: none; }
+  .breakdown-key { color: var(--text2); }
+  .breakdown-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .breakdown-val.accent { color: var(--accent); }
+  .breakdown-val.up { color: var(--up); }
+  .breakdown-val.down { color: var(--down); }
+
+  /* Progress bar */
+  .pbar-wrap { margin: 6px 0 2px; }
+  .pbar-track {
+    height: 5px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .pbar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+
+  /* Sensitivity table */
+  .sens-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .sens-table th {
+    background: var(--surface2);
+    color: var(--text2);
+    padding: 8px 6px;
+    text-align: center;
+    font-weight: 500;
+  }
+  .sens-table td {
+    padding: 8px 6px;
+    text-align: center;
+    border: 1px solid var(--border);
+    font-weight: 500;
+    transition: background 0.3s;
+  }
+  .sens-table .row-header {
+    background: var(--surface2);
+    color: var(--text2);
+  }
+  .cell-low    { background: rgba(250,109,142,0.18); color: var(--down); }
+  .cell-mid    { background: rgba(250,199,109,0.18); color: var(--warn); }
+  .cell-high   { background: rgba(109,250,188,0.18); color: var(--up); }
+  .cell-base   { background: rgba(124,109,250,0.25); color: #fff; font-weight: 700; outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  /* FCF chart */
+  .fcf-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 80px;
+    padding: 0 4px;
+  }
+  .fcf-bar-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .fcf-bar {
+    width: 100%;
+    background: var(--accent);
+    border-radius: 4px 4px 0 0;
+    opacity: 0.8;
+    transition: height 0.5s ease;
+    min-height: 4px;
+  }
+  .fcf-bar-label {
+    font-size: 9px;
+    color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .fcf-bar-val {
+    font-size: 9px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Placeholder */
+  .placeholder {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text2);
+  }
+  .placeholder-icon { font-size: 36px; margin-bottom: 12px; }
+  .placeholder-text { font-size: 13px; line-height: 1.6; }
+
+  /* WACC meter */
+  .wacc-meter {
+    position: relative;
+    height: 10px;
+    background: linear-gradient(to right, var(--up), var(--warn), var(--down));
+    border-radius: 5px;
+    margin: 8px 0;
+  }
+  .wacc-needle {
+    position: absolute;
+    top: -4px;
+    width: 18px; height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    transform: translateX(-50%);
+    transition: left 0.5s ease;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+  .wacc-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 4px;
+  }
+
+  .section-divider {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin: 4px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .mini-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .mini-card-label { font-size: 10px; color: var(--text2); margin-bottom: 4px; }
+  .mini-card-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .mini-card-val.accent { color: var(--accent); }
+
+  .animate-in {
+    animation: fadeUp 0.4s ease forwards;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* empty state */
+  #result-section .placeholder { padding: 60px 20px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">DCF <span>Analyzer</span></div>
+  <div class="header-badge">v1.0</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('input')">入力</button>
+  <button class="tab" onclick="switchTab('result')">結果</button>
+  <button class="tab" onclick="switchTab('sensitivity')">感度分析</button>
+  <button class="tab" onclick="switchTab('wacc')">WACC</button>
+</div>
+
+<!-- ========== INPUT ========== -->
+<div class="section active" id="input-section">
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>銘柄情報</div>
+    <div class="input-group">
+      <div class="input-label">銘柄名</div>
+      <input class="input-field" id="name" placeholder="例：オルガノ" value="オルガノ">
+    </div>
+    <div class="two-col">
+      <div class="input-group">
+        <div class="input-label">現在株価 <span class="input-unit">円</span></div>
+        <input class="input-field" id="stockPrice" type="number" placeholder="18240" value="18240">
+      </div>
+      <div class="input-group">
+        <div class="input-label">発行株式数 <span class="input-unit">万株</span></div>
+        <input class="input-field" id="shares" type="number" placeholder="4598" value="4598">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent3)"></span>FCF（フリーキャッシュフロー）</div>
+    <div class="input-group">
+      <div class="input-label">ベースFCF <span class="input-unit">億円</span></div>
+      <input class="input-field" id="baseFCF" type="number" placeholder="236" value="236">
+    </div>
+    <div class="input-group">
+      <div class="input-label">現預金 <span class="input-unit">億円</span></div>
+      <input class="input-field" id="cash" type="number" placeholder="311" value="311">
+    </div>
+    <div class="input-group">
+      <div class="input-label">有利子負債 <span class="input-unit">億円</span></div>
+      <input class="input-field" id="debt" type="number" placeholder="100" value="100">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>成長率・割引率</div>
+
+    <div class="input-group">
+      <div class="input-label">予測期間成長率（年平均） <span class="input-unit">%</span></div>
+      <div class="slider-wrap">
+        <input type="range" class="slider" id="growthSlider" min="0" max="20" step="0.5" value="8"
+               oninput="document.getElementById('growthVal').textContent=this.value+'%'">
+        <div class="slider-val" id="growthVal">8%</div>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="input-label">WACC（割引率） <span class="input-unit">%</span></div>
+      <div class="slider-wrap">
+        <input type="range" class="slider" id="waccSlider" min="4" max="14" step="0.5" value="7.5"
+               oninput="document.getElementById('waccVal').textContent=this.value+'%'">
+        <div class="slider-val" id="waccVal">7.5%</div>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="input-label">永続成長率（g） <span class="input-unit">%</span></div>
+      <div class="slider-wrap">
+        <input type="range" class="slider" id="gSlider" min="0" max="4" step="0.5" value="2"
+               oninput="document.getElementById('gVal').textContent=this.value+'%'">
+        <div class="slider-val" id="gVal">2%</div>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="input-label">予測年数 <span class="input-unit">年</span></div>
+      <div class="slider-wrap">
+        <input type="range" class="slider" id="yearsSlider" min="3" max="10" step="1" value="5"
+               oninput="document.getElementById('yearsVal').textContent=this.value+'年'">
+        <div class="slider-val" id="yearsVal">5年</div>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="input-label">実効税率 <span class="input-unit">%</span></div>
+      <div class="slider-wrap">
+        <input type="range" class="slider" id="taxSlider" min="20" max="40" step="1" value="30"
+               oninput="document.getElementById('taxVal').textContent=this.value+'%'">
+        <div class="slider-val" id="taxVal">30%</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calculate()">▶ DCF計算を実行</button>
+</div>
+
+<!-- ========== RESULT ========== -->
+<div class="section" id="result-section">
+  <div class="placeholder" id="result-placeholder">
+    <div class="placeholder-icon">📊</div>
+    <div class="placeholder-text">「入力」タブで数値を入力し<br>「DCF計算を実行」を押してください</div>
+  </div>
+  <div id="result-content" style="display:none"></div>
+</div>
+
+<!-- ========== SENSITIVITY ========== -->
+<div class="section" id="sensitivity-section">
+  <div class="placeholder" id="sens-placeholder">
+    <div class="placeholder-icon">🔢</div>
+    <div class="placeholder-text">計算実行後に<br>感度分析が表示されます</div>
+  </div>
+  <div id="sens-content" style="display:none"></div>
+</div>
+
+<!-- ========== WACC ========== -->
+<div class="section" id="wacc-section">
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>WACC計算（CAPM）</div>
+    <div class="section-divider">株式コスト</div>
+
+    <div class="input-group">
+      <div class="input-label">リスクフリーレート（Rf） <span class="input-unit">%</span></div>
+      <div class="slider-wrap">
+        <input type="range" class="slider" id="rfSlider" min="0" max="3" step="0.1" value="1.5"
+               oninput="updateWACC()">
+        <div class="slider-val" id="rfVal">1.5%</div>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="input-label">市場リスクプレミアム（ERP） <span class="input-unit">%</span></div>
+      <div class="slider-wrap">
+        <input type="range" class="slider" id="erpSlider" min="3" max="8" step="0.5" value="5.5"
+               oninput="updateWACC()">
+        <div class="slider-val" id="erpVal">5.5%</div>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="input-label">ベータ（β） <span class="input-unit"></span></div>
+      <div class="slider-wrap">
+        <input type="range" class="slider" id="betaSlider" min="0.3" max="2.0" step="0.05" value="1.1"
+               oninput="updateWACC()">
+        <div class="slider-val" id="betaVal">1.10</div>
+      </div>
+    </div>
+
+    <div class="section-divider" style="margin-top:14px">負債コスト</div>
+
+    <div class="input-group">
+      <div class="input-label">借入金利 <span class="input-unit">%</span></div>
+      <div class="slider-wrap">
+        <input type="range" class="slider" id="kd_slider" min="0.1" max="5" step="0.1" value="0.8"
+               oninput="updateWACC()">
+        <div class="slider-val" id="kdVal">0.8%</div>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="input-label">負債比率（D/V） <span class="input-unit">%</span></div>
+      <div class="slider-wrap">
+        <input type="range" class="slider" id="dvSlider" min="0" max="60" step="1" value="3"
+               oninput="updateWACC()">
+        <div class="slider-val" id="dvVal">3%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="wacc-result-card">
+    <div class="card-title"><span class="dot" style="background:var(--accent3)"></span>計算結果</div>
+    <div class="two-col" style="margin-bottom:14px">
+      <div class="mini-card">
+        <div class="mini-card-label">株式コスト（Ke）</div>
+        <div class="mini-card-val accent" id="ke-display">-</div>
+      </div>
+      <div class="mini-card">
+        <div class="mini-card-label">負債コスト（Kd）</div>
+        <div class="mini-card-val" id="kd-display">-</div>
+      </div>
+    </div>
+
+    <div class="wacc-meter">
+      <div class="wacc-needle" id="wacc-needle"></div>
+    </div>
+    <div class="wacc-labels"><span>4%</span><span>9%</span><span>14%</span></div>
+
+    <div style="text-align:center; margin-top:16px">
+      <div style="font-size:11px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">WACC</div>
+      <div style="font-size:44px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent)" id="wacc-big">-</div>
+    </div>
+
+    <button class="calc-btn" style="margin-top:16px" onclick="applyWACC()">このWACCをDCFに適用</button>
+  </div>
+</div>
+
+<script>
+let lastResult = null;
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    t.classList.toggle('active', ['input','result','sensitivity','wacc'][i] === tab);
+  });
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(tab+'-section').classList.add('active');
+}
+
+function fmt(n, decimals=0) {
+  return n.toLocaleString('ja-JP', {maximumFractionDigits: decimals, minimumFractionDigits: decimals});
+}
+
+function calculate() {
+  const baseFCF   = parseFloat(document.getElementById('baseFCF').value) || 236;
+  const growth    = parseFloat(document.getElementById('growthSlider').value) / 100;
+  const wacc      = parseFloat(document.getElementById('waccSlider').value) / 100;
+  const g         = parseFloat(document.getElementById('gSlider').value) / 100;
+  const years     = parseInt(document.getElementById('yearsSlider').value);
+  const cash      = parseFloat(document.getElementById('cash').value) || 0;
+  const debt      = parseFloat(document.getElementById('debt').value) || 0;
+  const shares    = parseFloat(document.getElementById('shares').value) || 1;
+  const stockPrice= parseFloat(document.getElementById('stockPrice').value) || 0;
+  const name      = document.getElementById('name').value || '企業';
+
+  if (g >= wacc) {
+    alert('永続成長率(g)はWACCより小さくしてください');
+    return;
+  }
+
+  // FCF projection
+  let fcfs = [], pvs = [], fcf = baseFCF;
+  let totalPV = 0;
+  for (let i = 1; i <= years; i++) {
+    fcf *= (1 + growth);
+    fcfs.push(fcf);
+    const pv = fcf / Math.pow(1 + wacc, i);
+    pvs.push(pv);
+    totalPV += pv;
+  }
+
+  // Terminal Value
+  const lastFCF = fcfs[fcfs.length - 1];
+  const TV = lastFCF * (1 + g) / (wacc - g);
+  const tvPV = TV / Math.pow(1 + wacc, years);
+
+  const EV = totalPV + tvPV;
+  const equityValue = EV + cash - debt;
+  const dcfPerShare = equityValue / (shares / 10000); // shares in 万株 → convert to 億株
+
+  // Wait, shares in 万株, equityValue in 億円
+  // dcfPerShare = equityValue(億円) / shares(万株) * 10000 / 10000 = equityValue / shares * 1 (億円/万株 = 円/株 * 10000/10000... let me fix)
+  // equityValue in 億円 = equityValue * 1e8 円
+  // shares in 万株 = shares * 1e4 株
+  // per share = (equityValue * 1e8) / (shares * 1e4) = equityValue / shares * 1e4 円
+  const perShare = (equityValue * 1e8) / (shares * 1e4);
+
+  const upside = ((perShare / stockPrice) - 1) * 100;
+  const tvRatio = (tvPV / EV) * 100;
+
+  lastResult = { baseFCF, growth, wacc, g, years, cash, debt, shares, stockPrice, name,
+                 fcfs, pvs, totalPV, TV, tvPV, EV, equityValue, perShare, upside, tvRatio };
+
+  renderResult();
+  renderSensitivity();
+  switchTab('result');
+}
+
+function renderResult() {
+  const r = lastResult;
+  const ph = document.getElementById('result-placeholder');
+  const ct = document.getElementById('result-content');
+  ph.style.display = 'none';
+  ct.style.display = 'block';
+
+  const verdictClass = r.upside > 10 ? 'undervalued' : r.upside < -10 ? 'overvalued' : 'fair';
+  const verdictText  = r.upside > 10 ? '割安 ✓' : r.upside < -10 ? '割高 ✗' : '適正水準';
+  const upsideColor  = r.upside > 0 ? 'up' : 'down';
+
+  // FCF bar chart data
+  const maxFCF = Math.max(...r.pvs);
+  const bars = r.fcfs.map((f, i) => {
+    const h = Math.max(8, (r.pvs[i] / maxFCF) * 70);
+    return `<div class="fcf-bar-wrap">
+      <div class="fcf-bar-val">${fmt(r.pvs[i],0)}</div>
+      <div class="fcf-bar" style="height:${h}px"></div>
+      <div class="fcf-bar-label">${i+1}年目</div>
+    </div>`;
+  }).join('');
+
+  ct.innerHTML = `
+    <div class="card animate-in">
+      <div class="result-hero">
+        <div class="result-label">${r.name} — DCF適正株価</div>
+        <div class="result-value">¥${fmt(r.perShare,0)}</div>
+        <div class="result-sub">現在株価 ¥${fmt(r.stockPrice,0)}</div>
+        <div style="margin-top:12px; display:flex; justify-content:center">
+          <div class="verdict ${verdictClass}">${verdictText}</div>
+        </div>
+        <div class="breakdown-val ${upsideColor}" style="margin-top:8px;font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:600">
+          ${r.upside > 0 ? '+' : ''}${fmt(r.upside,1)}%
+        </div>
+      </div>
+    </div>
+
+    <div class="card animate-in" style="animation-delay:0.08s">
+      <div class="card-title"><span class="dot" style="background:var(--accent3)"></span>企業価値の内訳</div>
+      <div class="breakdown-row">
+        <div class="breakdown-key">予測期間PV合計（${r.years}年）</div>
+        <div class="breakdown-val accent">${fmt(r.totalPV,0)} 億円</div>
+      </div>
+      <div class="breakdown-row">
+        <div class="breakdown-key">Terminal Value（現在価値）</div>
+        <div class="breakdown-val accent">${fmt(r.tvPV,0)} 億円</div>
+      </div>
+      <div class="breakdown-row">
+        <div class="breakdown-key">企業価値（EV）</div>
+        <div class="breakdown-val">${fmt(r.EV,0)} 億円</div>
+      </div>
+      <div class="breakdown-row">
+        <div class="breakdown-key">＋ 現預金</div>
+        <div class="breakdown-val up">+${fmt(r.cash,0)} 億円</div>
+      </div>
+      <div class="breakdown-row">
+        <div class="breakdown-key">－ 有利子負債</div>
+        <div class="breakdown-val down">-${fmt(r.debt,0)} 億円</div>
+      </div>
+      <div class="breakdown-row">
+        <div class="breakdown-key">株式価値</div>
+        <div class="breakdown-val accent">${fmt(r.equityValue,0)} 億円</div>
+      </div>
+
+      <div style="margin-top:14px">
+        <div class="pbar-wrap">
+          <div class="breakdown-key" style="font-size:12px">TV依存度</div>
+          <div class="pbar-track" style="margin-top:6px">
+            <div class="pbar-fill" style="width:${Math.min(r.tvRatio,100)}%"></div>
+          </div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text2);margin-top:4px">${fmt(r.tvRatio,1)}%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card animate-in" style="animation-delay:0.16s">
+      <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>FCF現在価値（予測期間）</div>
+      <div class="fcf-bars">${bars}</div>
+    </div>
+
+    <div class="card animate-in" style="animation-delay:0.24s">
+      <div class="card-title"><span class="dot"></span>前提パラメータ</div>
+      <div class="breakdown-row">
+        <div class="breakdown-key">ベースFCF</div>
+        <div class="breakdown-val">${fmt(r.baseFCF,0)} 億円</div>
+      </div>
+      <div class="breakdown-row">
+        <div class="breakdown-key">成長率（予測期間）</div>
+        <div class="breakdown-val">${fmt(r.growth*100,1)}%</div>
+      </div>
+      <div class="breakdown-row">
+        <div class="breakdown-key">WACC</div>
+        <div class="breakdown-val">${fmt(r.wacc*100,1)}%</div>
+      </div>
+      <div class="breakdown-row">
+        <div class="breakdown-key">永続成長率（g）</div>
+        <div class="breakdown-val">${fmt(r.g*100,1)}%</div>
+      </div>
+      <div class="breakdown-row">
+        <div class="breakdown-key">Terminal Value</div>
+        <div class="breakdown-val">${fmt(r.TV,0)} 億円</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSensitivity() {
+  const r = lastResult;
+  const ph = document.getElementById('sens-placeholder');
+  const ct = document.getElementById('sens-content');
+  ph.style.display = 'none';
+  ct.style.display = 'block';
+
+  const waccRange = [r.wacc - 0.01, r.wacc - 0.005, r.wacc, r.wacc + 0.005, r.wacc + 0.01]
+    .map(v => Math.max(0.01, parseFloat(v.toFixed(4))));
+  const gRange = [r.g - 0.01, r.g - 0.005, r.g, r.g + 0.005, r.g + 0.01]
+    .map(v => Math.max(0, parseFloat(v.toFixed(4))));
+
+  function calcShare(w, gv) {
+    if (gv >= w) return null;
+    let tpv = 0, fcf = r.baseFCF;
+    for (let i = 1; i <= r.years; i++) {
+      fcf *= (1 + r.growth);
+      tpv += fcf / Math.pow(1 + w, i);
+    }
+    const lastFCF2 = r.baseFCF * Math.pow(1 + r.growth, r.years);
+    const tvv = lastFCF2 * (1 + gv) / (w - gv);
+    const tvPV2 = tvv / Math.pow(1 + w, r.years);
+    const ev = tpv + tvPV2;
+    const eq = ev + r.cash - r.debt;
+    return (eq * 1e8) / (r.shares * 1e4);
+  }
+
+  const allVals = [];
+  gRange.forEach(gv => waccRange.forEach(w => {
+    const v = calcShare(w, gv);
+    if (v) allVals.push(v);
+  }));
+  const minV = Math.min(...allVals), maxV = Math.max(...allVals);
+
+  function cellClass(val) {
+    if (val === null) return '';
+    const ratio = (val - minV) / (maxV - minV);
+    // check if it's the base cell
+    return ratio < 0.33 ? 'cell-low' : ratio < 0.66 ? 'cell-mid' : 'cell-high';
+  }
+
+  let thead = `<tr><th>g \\ WACC</th>${waccRange.map(w=>`<th>${fmt(w*100,1)}%</th>`).join('')}</tr>`;
+  let tbody = gRange.map(gv => {
+    const row = waccRange.map(w => {
+      const v = calcShare(w, gv);
+      const isBase = Math.abs(w - r.wacc) < 0.001 && Math.abs(gv - r.g) < 0.001;
+      const cls = isBase ? 'cell-base' : cellClass(v);
+      const txt = v ? `¥${fmt(v,0)}` : '—';
+      return `<td class="${cls}">${txt}</td>`;
+    }).join('');
+    return `<tr><td class="row-header">${fmt(gv*100,1)}%</td>${row}</tr>`;
+  }).join('');
+
+  ct.innerHTML = `
+    <div class="card animate-in">
+      <div class="card-title"><span class="dot"></span>感度分析（1株DCF価値）</div>
+      <div style="font-size:11px;color:var(--text2);margin-bottom:10px">縦軸：永続成長率(g)　横軸：WACC　■ = 現在の設定</div>
+      <div style="overflow-x:auto">
+        <table class="sens-table">
+          <thead>${thead}</thead>
+          <tbody>${tbody}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card animate-in" style="animation-delay:0.1s">
+      <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>現在株価との比較</div>
+      ${gRange.map(gv => {
+        const row = waccRange.map(w => {
+          const v = calcShare(w, gv);
+          if (!v) return null;
+          const up = ((v / r.stockPrice) - 1) * 100;
+          const cls = up > 10 ? 'up' : up < -10 ? 'down' : '';
+          return `<span class="breakdown-val ${cls}" style="font-size:11px">${up>0?'+':''}${fmt(up,0)}%</span>`;
+        }).filter(Boolean);
+        return `<div class="breakdown-row">
+          <div class="breakdown-key">g=${fmt(gv*100,1)}%</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">${row.join('')}</div>
+        </div>`;
+      }).join('')}
+      <div style="font-size:10px;color:var(--text2);margin-top:8px">各セル：WACC ${waccRange.map(w=>fmt(w*100,1)+'%').join(' / ')} の順</div>
+    </div>
+  `;
+}
+
+function updateWACC() {
+  const rf   = parseFloat(document.getElementById('rfSlider').value);
+  const erp  = parseFloat(document.getElementById('erpSlider').value);
+  const beta = parseFloat(document.getElementById('betaSlider').value);
+  const kd   = parseFloat(document.getElementById('kd_slider').value);
+  const dv   = parseFloat(document.getElementById('dvSlider').value) / 100;
+  const tax  = parseFloat(document.getElementById('taxSlider').value) / 100;
+
+  document.getElementById('rfVal').textContent   = rf.toFixed(1) + '%';
+  document.getElementById('erpVal').textContent  = erp.toFixed(1) + '%';
+  document.getElementById('betaVal').textContent = beta.toFixed(2);
+  document.getElementById('kdVal').textContent   = kd.toFixed(1) + '%';
+  document.getElementById('dvVal').textContent   = (dv*100).toFixed(0) + '%';
+
+  const ke = rf + beta * erp;
+  const kdAfterTax = kd * (1 - tax);
+  const ev = (1 - dv);
+  const waccCalc = ke * ev + kdAfterTax * dv;
+
+  document.getElementById('ke-display').textContent  = ke.toFixed(2) + '%';
+  document.getElementById('kd-display').textContent  = kdAfterTax.toFixed(2) + '%';
+  document.getElementById('wacc-big').textContent    = waccCalc.toFixed(2) + '%';
+
+  // needle: 4% → 0%, 14% → 100%
+  const needlePct = Math.min(100, Math.max(0, (waccCalc - 4) / 10 * 100));
+  document.getElementById('wacc-needle').style.left = needlePct + '%';
+
+  // store for apply
+  window._computedWACC = waccCalc;
+}
+
+function applyWACC() {
+  if (!window._computedWACC) return;
+  const w = window._computedWACC;
+  const slider = document.getElementById('waccSlider');
+  slider.value = Math.min(14, Math.max(4, w)).toFixed(1);
+  document.getElementById('waccVal').textContent = parseFloat(slider.value).toFixed(1) + '%';
+  switchTab('input');
+  // flash feedback
+  const btn = document.querySelector('.calc-btn');
+  btn.textContent = `✓ WACC ${parseFloat(slider.value).toFixed(1)}% を適用しました`;
+  setTimeout(() => btn.textContent = '▶ DCF計算を実行', 2000);
+}
+
+// init WACC calc
+updateWACC();
+</script>
+</body>
+</html>
